@@ -17,12 +17,12 @@ button svg{width:20px;height:20px;vertical-align:middle}
 #full{min-width:74px}
 @media(max-width:480px){
  #bar{display:block;width:340px;padding:8px 12px}
- #bar .info{height:46px;width:auto;margin-right:80px;white-space:nowrap}
- #bar .info strong{display:block;overflow:hidden;text-overflow:ellipsis}
+ #bar .info{width:auto;margin-right:80px;white-space:nowrap}
+ #bar .info small,#bar .info strong{display:block;height:46px;line-height:46px;margin:0}
+ #bar .info strong{width:calc(50% + 40px - 73px);overflow:hidden;text-overflow:ellipsis}
  #bar>div:last-child{position:absolute;right:8px;top:8px;width:74px}
  #bar>div:last-child button{display:block;width:100%;height:46px}
- #bar .actions{width:100%}
- .info small{margin:0 0 2px}
+ #bar .actions{position:absolute;left:50%;bottom:8px;transform:translateX(-50%)}
  #bar button{min-width:44px}
  article{padding:18px}
 }
