@@ -30,7 +30,7 @@ button svg{width:20px;height:20px;vertical-align:middle}
  article{padding:18px}
 }
 </style>
-<div id="stage"><img id="art" alt=""></div>
+<div id="stage"><img id="edge" hidden aria-hidden="true" alt="" style="width:100%;height:100%"><img id="art" alt=""></div>
 <nav id="bar" aria-label="轮播控制"><div class="info"><small id="count"></small><strong id="name"></strong></div><div class="actions"><button id="prev" aria-label="上一幅"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M15 18L9 12L15 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 </svg></button><button id="play"><span id="pauseIcon"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -56,7 +56,19 @@ var works=[["01", "art/16e1d233d14cb927.jpg"], ["02", "art/1feff43736cd5e28.jpg"
 function el(id){return document.getElementById(id)}
 var index=0,playing=true,timer,sequence=[],art=el('art'),order=el('order'),seconds=el('seconds'),pick=el('pick');
 function title(i){var s=works[i][0];return s.replace(/^\d+/,'')||'作品 '+s}
-function fit(){if(!art.naturalWidth)return;var scale=Math.min(el('stage').clientWidth/art.naturalWidth,el('stage').clientHeight/art.naturalHeight);art.style.width=art.naturalWidth*scale+'px';art.style.height='auto'}
+function fit(){
+ if(!art.naturalWidth)return;
+ var stage=el('stage'), width=stage.clientWidth, height=stage.clientHeight;
+ var scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
+ var pictureWidth=art.naturalWidth*scale, pictureHeight=art.naturalHeight*scale;
+ art.style.width=pictureWidth+'px';
+ art.style.height='auto';
+ // Extend the artwork behind subpixel seams on near-matching screens.
+ var thinEdge=Math.max(width-pictureWidth,height-pictureHeight)<=4;
+ var edge=el('edge');
+ if(thinEdge && edge.getAttribute('src')!==art.getAttribute('src'))edge.src=art.src;
+ edge.hidden=!thinEdge;
+}
 var upcoming = new Image();
 function artworkReady(){
  fit();
