@@ -29,6 +29,12 @@ button svg{width:20px;height:20px;vertical-align:middle}
  #bar button{min-width:44px}
  article{padding:18px}
 }
+
+.field-button,.field-choices button{display:block;width:100%;text-align:left;color:#222;border-radius:8px}
+.field-button{height:44px;padding:0 44px 0 14px;background:#fafafa;border:1px solid #ddd}
+.field-choices{position:relative;max-height:160px;overflow-y:auto;border:1px solid #ddd;border-radius:9px;margin-top:4px;background:white}
+.field-choices button{min-height:44px;padding:0 14px}
+.field-choices button[aria-pressed=true]{background:#eee;font-weight:bold}
 </style>
 <div id="stage"><img id="edge" hidden aria-hidden="true" alt="" style="width:100%;height:100%"><img id="art" alt=""></div>
 <nav id="bar" aria-label="轮播控制"><div class="info"><small id="count"></small><strong id="name"></strong></div><div class="actions"><button id="prev" aria-label="上一幅"><svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -85,7 +91,7 @@ function save(){try{localStorage.setItem('frame-settings',JSON.stringify([second
 ;[3,5,10,15,30,60,120,300].forEach(function(s){seconds.add(new Option(s+' 秒',s))});seconds.value='30';
 try{var prefs=JSON.parse(localStorage.getItem('frame-settings'));if(prefs){seconds.value=prefs[0];order.value=prefs[1]}}catch(e){}if(!seconds.value)seconds.value='30';if(!order.value)order.value='asc';
 works.forEach(function(w,i){pick.add(new Option(w[0],i))});arrange();index=sequence[0];show();
-el('stage').onclick=function(){el('bar').hidden=!el('bar').hidden};el('prev').onclick=function(){step(-1)};el('next').onclick=function(){step(1)};el('play').onclick=function(){playing=!playing;show()};el('settings').onclick=function(){el('veil').hidden=false;clearTimeout(timer)};function closePanel(){el('veil').hidden=true;schedule()}el('done').onclick=el('close').onclick=closePanel;el('veil').onclick=function(e){if(e.target===this)closePanel()};seconds.onchange=save;order.onchange=function(){arrange();save()};pick.onchange=function(){index=Number(pick.value);show()};el('full').onclick=function(){var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d);else alert('请使用画框浏览器的全屏模式。')}};
+el('stage').onclick=function(){el('bar').hidden=!el('bar').hidden};el('prev').onclick=function(){step(-1)};el('next').onclick=function(){step(1)};el('play').onclick=function(){playing=!playing;show()};el('settings').onclick=function(){syncFields();collapseOptions();el('veil').hidden=false;clearTimeout(timer)};function closePanel(){el('veil').hidden=true;schedule()}el('done').onclick=el('close').onclick=closePanel;el('veil').onclick=function(e){if(e.target===this)closePanel()};seconds.onchange=save;order.onchange=function(){arrange();save()};pick.onchange=function(){index=Number(pick.value);show()};el('full').onclick=function(){var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d);else alert('请使用画框浏览器的全屏模式。')}};
 function syncFullscreen(){
  var active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  el('full').textContent=active?'恢复默认':'全屏';
@@ -94,4 +100,61 @@ function syncFullscreen(){
 document.addEventListener('fullscreenchange',syncFullscreen);
 document.addEventListener('webkitfullscreenchange',syncFullscreen);
 syncFullscreen();
+
+var fields = [seconds, order, pick];
+function collapseOptions(){
+ fields.forEach(function(field){
+  el(field.id+'Choices').hidden=true;
+  el(field.id+'Button').setAttribute('aria-expanded','false');
+ });
+}
+function syncFields(){
+ fields.forEach(function(field){
+  el(field.id+'Button').textContent=field.options[field.selectedIndex].text;
+ });
+}
+fields.forEach(function(field){
+ var label=document.querySelector('label[for="'+field.id+'"]');
+ var button=document.createElement('button');
+ var list=document.createElement('div');
+ button.id=field.id+'Button';
+ button.className='field-button';
+ button.setAttribute('aria-expanded','false');
+ label.htmlFor=button.id;
+ label.id=field.id+'Label';
+ button.setAttribute('aria-labelledby',label.id+' '+button.id);
+ list.id=field.id+'Choices';
+ list.className='field-choices';
+ list.hidden=true;
+ button.setAttribute('aria-controls',list.id);
+ field.hidden=true;
+ field.parentNode.insertBefore(button,field);
+ field.parentNode.parentNode.insertBefore(list,field.parentNode.nextSibling);
+ for(var i=0;i<field.options.length;i++){
+  var choice=document.createElement('button');
+  choice.textContent=field.options[i].text;
+  choice.value=field.options[i].value;
+  choice.onclick=function(){
+   field.value=this.value;
+   field.onchange();
+   syncFields();
+   collapseOptions();
+   button.focus();
+  };
+  list.appendChild(choice);
+ }
+ button.onclick=function(){
+  var opening=list.hidden;
+  collapseOptions();
+  if(opening){
+   list.hidden=false;
+   button.setAttribute('aria-expanded','true');
+   for(var i=0;i<list.children.length;i++){
+    list.children[i].setAttribute('aria-pressed',String(i===field.selectedIndex));
+   }
+   list.scrollTop=list.children[field.selectedIndex].offsetTop;
+  }
+ };
+});
+syncFields();
 </script></html>
