@@ -69,7 +69,8 @@ function el(id){return document.getElementById(id)}
 var index=0,playing=true,timer,sequence=[],art=el('art'),order=el('order'),seconds=el('seconds'),pick=el('pick');
 function title(i){var s=works[i][0];return s.replace(/^\d+/,'')||'作品 '+s}
 // Only trim empty side paper on the current album's landscape mounts.
-var paperInsets=[0.085,0,0.08,0.10,0.04,0.15,0.05,0.11,0.015,0.12,0.125,0.13,0,0.085,0,0.13];
+// Measured side margins in pixels on each 1598px source.
+var paperMargins=[224,42,225,252,96,304,111,182,92,231,239,251,26,182,0,292];
 function fit(){
  if(!art.naturalWidth)return;
  var stage=el('stage'), width=stage.clientWidth, height=stage.clientHeight;
@@ -78,18 +79,13 @@ function fit(){
  var portrait=height>width;
  mount.className=portrait?'portrait':'';
  if(portrait){
-  var mountWidth=Math.min(width,height/1.7);
-  var mountHeight=Math.min(height,width*1.7);
-  mount.style.width=width-mountWidth<4?'100%':mountWidth+'px';
-  mount.style.height=height-mountHeight<4?'100%':mountHeight+'px';
-  var inset=paperInsets[index]||0;
-  art.style.width=(100/(1-2*inset))+'%';
+  var margin=paperMargins[index]||0;
+  var artworkWidth=1598-2*margin;
+  art.style.width=(100*1598/artworkWidth)+'%';
   art.style.height='auto';
   edge.hidden=true;
   return;
  }
- mount.style.width='100%';
- mount.style.height='100%';
  var scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
  var pictureWidth=art.naturalWidth*scale, pictureHeight=art.naturalHeight*scale;
  art.style.width=pictureWidth+'px';
