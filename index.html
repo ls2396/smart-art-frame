@@ -64,28 +64,39 @@ button svg{width:20px;height:20px;vertical-align:middle}
 <path d="M6 9L12 15L18 9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
 </svg></div><button class="done" id="done">完成</button></article></div>
 <script>
-var works=[["稿定设计-1", "art/240df752951903d5.jpg"], ["稿定设计-2", "art/3e09e92cf1155ee2.jpg"], ["稿定设计-3", "art/50339f6c2ad20163.jpg"], ["稿定设计-4", "art/ef41f369d7fe440f.jpg"], ["稿定设计-5", "art/33caa60ca8bec9d1.jpg"], ["稿定设计-6", "art/6137409532b837bc.jpg"], ["稿定设计-7", "art/aece5c15664e9e91.jpg"], ["稿定设计-8", "art/479d1b15f68a1f2b.jpg"], ["稿定设计-9", "art/a7a76e375bd89fcf.jpg"], ["稿定设计-10", "art/f9c3b06dceb909dd.jpg"], ["稿定设计-11", "art/b0258ef922a4e561.jpg"], ["稿定设计-12", "art/ede7dcc01f5988ab.jpg"], ["稿定设计-13", "art/d6ee178defb6c966.jpg"], ["稿定设计-14", "art/ead915aaada87a80.jpg"], ["稿定设计-15", "art/c3c339ba72fabe8d.jpg"], ["稿定设计-16", "art/b8ba63a9064fd6bc.jpg"]];
+var albums=[[["李可染 100", "art/64515de31be6de83.jpg"], ["李可染 105", "art/cd4a2d8f393770f0.jpg"], ["李可染 108", "art/4078bb97b244677c.jpg"], ["李可染 125", "art/77031aa24dc45b93.jpg"], ["李可染 159", "art/28eafcc672695598.jpg"]], [["夏加尔 003", "art/ed1b25ada7fee7f2.jpg"], ["夏加尔 008", "art/23dd29b2c5e269c5.jpg"], ["夏加尔 011", "art/700c863dc821973e.jpg"], ["夏加尔 012", "art/a18fac4310761a13.jpg"], ["夏加尔 016", "art/09eba2a01770ab8e.jpg"], ["夏加尔 017", "art/dd1679a38c835666.jpg"], ["夏加尔 057", "art/da1107ae98b61f96.jpg"], ["夏加尔 060", "art/7e5320e586a96c71.jpg"]]];
+var works=[], activeAlbum=-1, positions=[null,null];
 function el(id){return document.getElementById(id)}
 var index=0,playing=true,timer,sequence=[],art=el('art'),order=el('order'),seconds=el('seconds'),pick=el('pick');
-function title(i){var s=works[i][0];return s.replace(/^\d+/,'')||'作品 '+s}
-// Only trim empty side paper on the current album's landscape mounts.
-// Measured side margins in pixels on each 1598px source.
-var paperMargins=[224,42,225,252,96,304,111,182,92,231,239,251,26,182,0,292];
+function title(i){return works[i][0]}
+function updateOrientation(){
+ var stage=el('stage');
+ if(!stage.clientWidth || !stage.clientHeight)return;
+ var next=stage.clientHeight>stage.clientWidth ? 1 : 0;
+ if(next===activeAlbum){
+  fit();
+  return;
+ }
+ if(activeAlbum>=0)positions[activeAlbum]=index;
+ activeAlbum=next;
+ works=albums[next];
+ arrange();
+ index=positions[next]===null ? sequence[0] : positions[next];
+ pick.options.length=0;
+ works.forEach(function(work,i){pick.add(new Option(work[0],i))});
+ if(el('pickChoices')){
+  collapseOptions();
+  buildChoices(pick);
+ }
+ el('mount').className=next===1?'portrait':'';
+ show();
+ fit();
+ if(el('pickButton'))syncFields();
+}
 function fit(){
  if(!art.naturalWidth)return;
  var stage=el('stage'), width=stage.clientWidth, height=stage.clientHeight;
- var mount=el('mount');
  var edge=el('edge');
- var portrait=height>width;
- mount.className=portrait?'portrait':'';
- if(portrait){
-  var margin=paperMargins[index]||0;
-  var artworkWidth=1598-2*margin;
-  art.style.width=(100*1598/artworkWidth)+'%';
-  art.style.height='auto';
-  edge.hidden=true;
-  return;
- }
  var scale=Math.min(width/art.naturalWidth,height/art.naturalHeight);
  var pictureWidth=art.naturalWidth*scale, pictureHeight=art.naturalHeight*scale;
  art.style.width=pictureWidth+'px';
@@ -102,21 +113,21 @@ function artworkReady(){
  var nextPosition = (sequence.indexOf(index) + 1) % sequence.length;
  upcoming.src = works[sequence[nextPosition]][1];
 }
-art.onload=artworkReady;window.onresize=fit;
-window.addEventListener('orientationchange',function(){setTimeout(fit,300)});
+art.onload=artworkReady;window.onresize=updateOrientation;
+window.addEventListener('orientationchange',function(){setTimeout(updateOrientation,300)});
 function schedule(){clearTimeout(timer);if(playing&&el('veil').hidden&&art.complete&&art.naturalWidth)timer=setTimeout(function(){step(1)},Number(seconds.value)*1000)}
-function show(){art.src=works[index][1];art.alt=title(index);el('name').textContent=title(index);el('count').textContent='原创作品　'+(index+1)+' / '+works.length;pick.value=index;el('pauseIcon').hidden=!playing;el('playIcon').hidden=playing;el('play').setAttribute('aria-label',playing?'暂停':'播放');schedule()}
+function show(){art.src=works[index][1];art.alt=title(index);el('name').textContent=title(index);el('count').textContent=(activeAlbum?'竖版':'横版')+'　'+(index+1)+' / '+works.length;pick.value=index;el('pauseIcon').hidden=!playing;el('playIcon').hidden=playing;el('play').setAttribute('aria-label',playing?'暂停':'播放');schedule()}
 function arrange(){sequence=[];for(var i=0;i<works.length;i++)sequence.push(i);if(order.value==='desc')sequence.reverse();if(order.value==='random'){for(i=sequence.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=sequence[j];sequence[j]=sequence[i];sequence[i]=t}}}
 function step(n){index=sequence[(sequence.indexOf(index)+n+sequence.length)%sequence.length];show()}
 function save(){try{localStorage.setItem('frame-settings',JSON.stringify([seconds.value,order.value]))}catch(e){}}
 ;[3,5,10,15,30,60,120,300].forEach(function(s){seconds.add(new Option(s+' 秒',s))});seconds.value='30';
 try{var prefs=JSON.parse(localStorage.getItem('frame-settings'));if(prefs){seconds.value=prefs[0];order.value=prefs[1]}}catch(e){}if(!seconds.value)seconds.value='30';if(!order.value)order.value='asc';
-works.forEach(function(w,i){pick.add(new Option(w[0],i))});arrange();index=sequence[0];show();
+updateOrientation();
 el('stage').onclick=function(){el('bar').hidden=!el('bar').hidden};el('prev').onclick=function(){step(-1)};el('next').onclick=function(){step(1)};el('play').onclick=function(){playing=!playing;show()};el('settings').onclick=function(){syncFields();collapseOptions();el('veil').hidden=false;clearTimeout(timer)};function closePanel(){el('veil').hidden=true;schedule()}el('done').onclick=el('close').onclick=closePanel;el('veil').onclick=function(e){if(e.target===this)closePanel()};seconds.onchange=save;order.onchange=function(){arrange();save()};pick.onchange=function(){index=Number(pick.value);show()};el('full').onclick=function(){var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{var f=d.requestFullscreen||d.webkitRequestFullscreen;if(f)f.call(d);else alert('请使用画框浏览器的全屏模式。')}};
 function syncFullscreen(){
  var active=!!(document.fullscreenElement||document.webkitFullscreenElement);
  el('full').textContent=active?'恢复默认':'全屏';
- fit();
+ updateOrientation();
 }
 document.addEventListener('fullscreenchange',syncFullscreen);
 document.addEventListener('webkitfullscreenchange',syncFullscreen);
@@ -133,6 +144,24 @@ function syncFields(){
  fields.forEach(function(field){
   el(field.id+'Button').textContent=field.options[field.selectedIndex].text;
  });
+}
+function buildChoices(field){
+ var list=el(field.id+'Choices');
+ var button=el(field.id+'Button');
+ list.textContent='';
+ for(var i=0;i<field.options.length;i++){
+  var choice=document.createElement('button');
+  choice.textContent=field.options[i].text;
+  choice.value=field.options[i].value;
+  choice.onclick=function(){
+   field.value=this.value;
+   field.onchange();
+   syncFields();
+   collapseOptions();
+   button.focus();
+  };
+  list.appendChild(choice);
+ }
 }
 fields.forEach(function(field){
  var label=document.querySelector('label[for="'+field.id+'"]');
@@ -151,19 +180,7 @@ fields.forEach(function(field){
  field.hidden=true;
  field.parentNode.insertBefore(button,field);
  el('veil').appendChild(list);
- for(var i=0;i<field.options.length;i++){
-  var choice=document.createElement('button');
-  choice.textContent=field.options[i].text;
-  choice.value=field.options[i].value;
-  choice.onclick=function(){
-   field.value=this.value;
-   field.onchange();
-   syncFields();
-   collapseOptions();
-   button.focus();
-  };
-  list.appendChild(choice);
- }
+ buildChoices(field);
  button.onclick=function(){
   var opening=list.hidden;
   collapseOptions();
